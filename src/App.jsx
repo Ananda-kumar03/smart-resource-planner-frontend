@@ -59,8 +59,8 @@ function App() {
 
   const fetchData = () => {
     if (!token) return;
-    axios.get('http://127.0.0.1:5000/api/employees', getAuthConfig()).then(res => setEmployees(res.data)).catch(() => handleLogout())
-    axios.get('http://127.0.0.1:5000/api/projects', getAuthConfig()).then(res => setProjects(res.data)).catch(() => handleLogout())
+    axios.get(`${import.meta.env.VITE_API_URL}/api/employees`, getAuthConfig()).then(res => setEmployees(res.data)).catch(() => handleLogout())
+    axios.get(`${import.meta.env.VITE_API_URL}/api/projects`, getAuthConfig()).then(res => setProjects(res.data)).catch(() => handleLogout())
   }
 
   const handleAuthSubmit = (e) => {
@@ -70,7 +70,7 @@ function App() {
     const payload = isLoginView
       ? { email: authFormEmail, password: authFormPassword }
       : { name: authFormName, email: authFormEmail, password: authFormPassword }
-    axios.post(`http://127.0.0.1:5000/api/auth/${endpoint}`, payload)
+    axios.post(`${import.meta.env.VITE_API_URL}/api/auth/${endpoint}`, payload)
       .then(res => {
         if (isLoginView) {
           localStorage.setItem('token', res.data.token)
@@ -117,27 +117,27 @@ function App() {
   })
 
   const handleRemoveAllocation = (employeeId, projectString) => {
-    axios.post('http://127.0.0.1:5000/api/allocations/remove', { employee_id: employeeId, project_string: projectString }, getAuthConfig())
+    axios.post(`${import.meta.env.VITE_API_URL}/api/allocations/remove`, { employee_id: employeeId, project_string: projectString }, getAuthConfig())
       .then(() => {
         toast.info("Staff member released. Available capacity updated.")
         setAllocStatus('Staff member released from project.')
         fetchData()
         if (selectedProject) {
-          axios.get(`http://127.0.0.1:5000/api/projects/${selectedProject._id}/recommendations`).then(res => setRecommendations(res.data))
+          axios.get(`${import.meta.env.VITE_API_URL}/api/projects/${selectedProject._id}/recommendations`).then(res => setRecommendations(res.data))
         }
       })
       .catch(() => toast.error("Could not release employee allocation."))
   }
 
   const handleStatusChange = (projectId, newStatus) => {
-    axios.put(`http://127.0.0.1:5000/api/projects/${projectId}/status`, { status: newStatus }, getAuthConfig())
+    axios.put(`${import.meta.env.VITE_API_URL}/api/projects/${projectId}/status`, { status: newStatus }, getAuthConfig())
       .then(() => {
         toast.success(`Project state set to ${newStatus}.`)
         setProjStatus(`Project state set to ${newStatus}.`)
         fetchData()
         if (selectedProject && selectedProject._id === projectId) {
           if (newStatus === "Completed") { setSelectedProject(null); setRecommendations([]) }
-          else { axios.get(`http://127.0.0.1:5000/api/projects/${projectId}/recommendations`).then(res => setRecommendations(res.data)) }
+          else { axios.get(`${import.meta.env.VITE_API_URL}/api/projects/${projectId}/recommendations`).then(res => setRecommendations(res.data)) }
         }
         
       })
@@ -145,7 +145,7 @@ function App() {
   }
 
   const handleExportCSV = () => {
-    axios({ url: 'http://127.0.0.1:5000/api/exports/csv', method: 'GET', headers: { Authorization: `Bearer ${token}` }, responseType: 'blob' })
+    axios({ url: `${import.meta.env.VITE_API_URL}/api/exports/csv`, method: 'GET', headers: { Authorization: `Bearer ${token}` }, responseType: 'blob' })
       .then((response) => {
         const href = URL.createObjectURL(response.data);
         const link = document.createElement('a');
@@ -165,7 +165,7 @@ function App() {
   }
 
   const handleUnarchiveProject = (projectId) => {
-    axios.put(`http://127.0.0.1:5000/api/projects/${projectId}/unarchive`, {}, getAuthConfig())
+    axios.put(`${import.meta.env.VITE_API_URL}/api/projects/${projectId}/unarchive`, {}, getAuthConfig())
       .then(() => { setProjStatus('Project restored from archives.'); fetchData() })
       .catch(err => console.error("Error unarchiving project:", err))
       toast.success("Project restored from archives.")
@@ -176,11 +176,11 @@ function App() {
     const skillsArray = skills.split(',').map(s => s.trim()).filter(s => s !== '')
     const payload = { name, email, skills: skillsArray, experience_level: experience }
     if (editEmpId) {
-      axios.put(`http://127.0.0.1:5000/api/employees/${editEmpId}`, payload, getAuthConfig())
+      axios.put(`${import.meta.env.VITE_API_URL}/api/employees/${editEmpId}`, payload, getAuthConfig())
         .then(() => { toast.success(`Updated engineer record for ${name} successfully!`); setEmpStatus('Employee updated successfully!'); setEditEmpId(null); setName(''); setEmail(''); setSkills(''); fetchData() })
         .catch(() => toast.error("Failed to modify employee profile."))
     } else {
-      axios.post('http://127.0.0.1:5000/api/employees', payload, getAuthConfig())
+      axios.post(`${import.meta.env.VITE_API_URL}/api/employees`, payload, getAuthConfig())
         .then(() => { toast.success(`Created engineer record for ${name} successfully!`); setEmpStatus('Employee saved successfully!'); setName(''); setEmail(''); setSkills(''); fetchData() })
         .catch(() => toast.error("Error writing new employee profile."))
     }
@@ -188,7 +188,7 @@ function App() {
 
   const handleArchiveProject = (projectId) => {
     if (window.confirm("Are you sure you want to archive this completed project? It will be hidden from the active board but saved in historical logs.")) {
-      axios.put(`http://127.0.0.1:5000/api/projects/${projectId}/archive`, {}, getAuthConfig())
+      axios.put(`${import.meta.env.VITE_API_URL}/api/projects/${projectId}/archive`, {}, getAuthConfig())
         .then(() => {
           setProjStatus('Project moved to historical archives.')
           if (selectedProject && selectedProject._id === projectId) { setSelectedProject(null); setRecommendations([]); setMissingSkills([]) }
@@ -222,11 +222,11 @@ function App() {
     const skillsArray = reqSkills.split(',').map(s => s.trim()).filter(s => s !== '')
     const payload = { title, description, required_skills: skillsArray, estimated_hours_required: parseInt(hours) || 0, start_date: startDate, end_date: endDate }
     if (editProjId) {
-      axios.put(`http://127.0.0.1:5000/api/projects/${editProjId}`, payload, getAuthConfig())
+      axios.put(`${import.meta.env.VITE_API_URL}/api/projects/${editProjId}`, payload, getAuthConfig())
         .then(() => { toast.success(`Saved changes to project roadmap: "${title}"`); setProjStatus('Project updated successfully!'); setEditProjId(null); setTitle(''); setDescription(''); setReqSkills(''); setHours(''); fetchData() })
         .catch(() => toast.error("Failed to apply project modifications."))
     } else {
-      axios.post('http://127.0.0.1:5000/api/projects', payload, getAuthConfig())
+      axios.post(`${import.meta.env.VITE_API_URL}/api/projects`, payload, getAuthConfig())
         .then(() => { toast.success(`Successfully deployed new project pipeline: "${title}" 🚀`); setProjStatus('Project created successfully!'); setTitle(''); setDescription(''); setReqSkills(''); setHours(''); fetchData() })
         .catch(() => toast.error("Failed to register project requirements."))
     }
@@ -247,7 +247,7 @@ function App() {
 
   const handleFindTalent = (project) => {
     setSelectedProject(project); setRecommendations([]); setMissingSkills([]); setAllocStatus('')
-    axios.get(`http://127.0.0.1:5000/api/projects/${project._id}/recommendations`, getAuthConfig())
+    axios.get(`${import.meta.env.VITE_API_URL}/api/projects/${project._id}/recommendations`, getAuthConfig())
       .then(res => { toast.success(`Successfully fetched recommendations for ${project.title}.`); setRecommendations(res.data.recommendations); setMissingSkills(res.data.missing_skills); setAllocStatus(''); scrollTo(aiRef) })
       .catch(err => toast.error("Failed to fetch project recommendations."))
   }
@@ -258,12 +258,12 @@ function App() {
       const confirmProceed = window.confirm(`⚠️ Soft Warning: Booking this resource pushes ${emp.name} over the standard 40-hour limit. Proceed anyway?`)
       if (!confirmProceed) return;
     }
-    axios.post('http://127.0.0.1:5000/api/allocations', { employee_id: emp._id, project_id: selectedProject._id, allocated_hours_per_week: requestedHours }, getAuthConfig())
+    axios.post(`${import.meta.env.VITE_API_URL}/api/allocations`, { employee_id: emp._id, project_id: selectedProject._id, allocated_hours_per_week: requestedHours }, getAuthConfig())
       .then(() => {
         toast.success(`Booked ${emp.name} for ${requestedHours}h/week onto ${selectedProject.title}! 🟢`)
         setAllocStatus('Success! Allocation assigned.')
         fetchData()
-        axios.get(`http://127.0.0.1:5000/api/projects/${selectedProject._id}/recommendations`).then(res => { setRecommendations(res.data.recommendations); setMissingSkills(res.data.missing_skills) })
+        axios.get(`${import.meta.env.VITE_API_URL}/api/projects/${selectedProject._id}/recommendations`).then(res => { setRecommendations(res.data.recommendations); setMissingSkills(res.data.missing_skills) })
       })
       .catch(err => { if (err.response?.data?.error === "mentorship_required") { toast.error(`Mentorship Blocked: ${err.response.data.message} 🛑`) } })
   }
